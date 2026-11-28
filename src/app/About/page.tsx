@@ -1,12 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { RiOpenaiFill } from "react-icons/ri";
+import { RiOpenaiFill, RiPaletteFill, RiScissorsCutFill, RiFilmFill } from "react-icons/ri";
 import { SiHtml5, SiCss, SiJavascript, SiTypescript, SiReact, SiNextdotjs, SiTailwindcss, SiWordpress, SiSquarespace, SiWebflow, SiGithub, SiFigma, SiSupabase, SiClaude } from "react-icons/si";
 import type { IconType } from "react-icons";
-import portrait from "../../../public/marius-profil.png";
 import Navbar from "../../../components/Navbar";
 import Contact from "../../../components/Contact";
 import { useLanguage } from "../../../components/LanguageProvider";
@@ -42,7 +40,16 @@ const skillGroups: { title: string; titleNo: string; skills: Skill[] }[] = [
     titleNo: "Design & samarbeid",
     skills: [
       { name: "Figma", icon: SiFigma, color: "#F28C73" },
+      { name: "Canva", icon: RiPaletteFill, color: "#00C4CC" },
       { name: "GitHub", icon: SiGithub, color: "#FFFFFF" },
+    ],
+  },
+  {
+    title: "Video",
+    titleNo: "Video",
+    skills: [
+      { name: "CapCut", icon: RiScissorsCutFill, color: "#FFFFFF" },
+      { name: "iMovie", icon: RiFilmFill, color: "#A78BFA" },
     ],
   },
   {
@@ -110,7 +117,7 @@ export default function About() {
 
       <div className="relative z-10 mx-auto max-w-6xl px-6 pb-24 pt-32 sm:pt-36">
         {/* Intro */}
-        <header className="grid items-center gap-10 md:grid-cols-[minmax(0,1fr)_260px] lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-16">
+        <header>
           <div className="max-w-2xl">
             <p className={eyebrow}>{no ? "Om meg" : "About me"}</p>
             <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl md:text-6xl">
@@ -133,18 +140,6 @@ export default function About() {
                 {no ? "Ta kontakt" : "Get in touch"}
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Link>
-            </div>
-          </div>
-
-          <div className="group mx-auto w-full max-w-[240px] md:max-w-none">
-            <div className="overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.03] shadow-[0_30px_90px_rgba(0,0,0,0.55)]">
-              <Image
-                src={portrait}
-                alt="Per Marius Føyner"
-                priority
-                sizes="(max-width: 768px) 240px, 300px"
-                className="block h-auto w-full grayscale transition duration-700 group-hover:grayscale-0"
-              />
             </div>
           </div>
         </header>
