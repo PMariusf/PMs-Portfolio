@@ -2,6 +2,7 @@
 
 import DivingStudy from "../../../components/DivingStudy";
 import Image from "next/image";
+import { useState } from "react";
 import { Settings } from "lucide-react";
 import Navbar from "../../../components/Navbar";
 import Contact from "../../../components/Contact";
@@ -47,6 +48,11 @@ const creativeProjects: Project[] = [
   { title: "Music & Artist Worlds", year: "2025–2026", description: "Songwriting, musical direction, character design and visual artist worlds for Ayline and Elísa, presented through Foyner.no.", descriptionNo: "Låtskriving, musikalsk retning, karakterdesign og visuelle artistunivers for Ayline og Elísa, presentert gjennom Foyner.no.", image: "/ayline-elisa1.png", tech: ["Songwriting", "Music Direction", "Character Design", "Storytelling", "Creative Design", "Artist Worlds"], github: "#", demo: "https://www.foyner.no/artists", status: ["live"] },
 ];
 
+// De største og mest representative prosjektene vises som store kort øverst
+const featuredTitles = ["Varegg Arena – Webflow Upgrade", "Foyner.no", "Stoltzen", "Bergen Stupeklubb"];
+
+type Filter = "all" | "development" | "design";
+
 const statusStyles: Record<ProjectStatus, string> = {
   live: "border-emerald-100 bg-emerald-950/90 text-emerald-50 shadow-[0_2px_14px_rgba(0,0,0,0.45)]",
   webflow: "border-blue-300/30 bg-blue-400/15 text-blue-100",
@@ -64,48 +70,92 @@ function statusLabel(status: ProjectStatus, no: boolean) {
 export default function ProjectsPage() {
   const { language } = useLanguage();
   const no = language === "no";
+  const [filter, setFilter] = useState<Filter>("all");
 
-  const renderProject = (project: Project) => {
-    const demoText = project.demoLabel === "current"
+  const demoText = (project: Project) =>
+    project.demoLabel === "current"
       ? (no ? "Nåværende side" : "Current site")
       : project.demoLabel === "preview"
         ? "Preview"
         : (no ? "Live side" : "Live site");
 
+  const renderMedia = (project: Project, sizes: string, featured: boolean) => {
+    if (project.title === "Bergen Stupeklubb" && featured) return <DivingStudy norwegian={no} />;
+    if (project.underConstruction)
+      return <div className="absolute inset-0"><Image src={project.image} alt={project.title} fill loading="lazy" sizes={sizes} className="object-cover opacity-55 transition-transform duration-700 group-hover:scale-[1.02]"/><div className="absolute inset-0 bg-black/55"/><div className="absolute inset-0 flex flex-col items-center justify-center gap-4"><Settings className="h-11 w-11 animate-[spin_8s_linear_infinite] text-yellow-300"/><h3 className="text-center text-base font-black uppercase tracking-[0.32em] text-yellow-300">{no ? "UNDER UTVIKLING" : "UNDER CONSTRUCTION"}</h3></div></div>;
+    if (project.title === "PM Portfolio")
+      return <div className="absolute inset-0 bg-black"><Image src={project.image} alt={project.title} fill sizes={sizes} className="object-cover opacity-25"/><div className="matrix-rain opacity-80">{matrixColumns.map((column) => <span key={column} className={`matrix-column matrix-column-${column}`}>{"01 PM NEXT REACT TAILWIND CODE ".repeat(8)}</span>)}</div><div className="absolute inset-0 bg-linear-to-t from-black via-transparent to-black/40"/><div className="absolute inset-0 flex items-center justify-center"><h3 className="text-center text-2xl font-bold uppercase tracking-[0.45em]">PM PORTFOLIO</h3></div></div>;
+    if (project.title === "Stoltzen")
+      return <div className="relative h-full w-full"><Image src="/projects/Varegg-Arena/stoltzen-lys.png" alt="Stoltzen website light mode" fill sizes={sizes} className="stoltzen-light object-cover"/><Image src="/projects/Varegg-Arena/stoltzen-mork.png" alt="Stoltzen website dark mode" fill sizes={sizes} className="stoltzen-dark object-cover"/></div>;
+    if (project.video)
+      return <video src={project.video} autoPlay muted loop playsInline preload="metadata" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"/>;
+    return <Image src={project.image} alt={project.title} fill loading={featured ? "eager" : "lazy"} sizes={sizes} className={`${project.title === "Åsane Arena" ? "object-contain" : "object-cover"} transition-transform duration-700 group-hover:scale-[1.02]`}/>;
+  };
+
+  const renderStatus = (project: Project) =>
+    project.status?.length ? <div className="absolute left-4 top-4 z-20 flex flex-wrap gap-2">{project.status.map((status) => <span key={status} className={`rounded-full border px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] backdrop-blur-md ${statusStyles[status]}`}>{statusLabel(status, no)}</span>)}</div> : null;
+
+  const renderLinks = (project: Project, small: boolean) => {
+    const base = small ? "px-4 py-2 text-sm" : "px-5 py-3";
     return (
-      <div key={project.title} className="group overflow-hidden rounded-4xl border border-white/10 bg-white/[0.055] shadow-2xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:border-white/20 hover:bg-white/[0.075]">
-        <div className="grid md:grid-cols-2">
-          <div className={`relative shrink-0 overflow-hidden bg-black ${project.title === "Bergen Stupeklubb" ? "h-80" : project.title === "Åsane Arena" ? "aspect-[3/1]" : "h-72 sm:h-80"} `}>
-            {project.title === "Bergen Stupeklubb" ? (
-            <DivingStudy norwegian={no} />
-          ) : project.underConstruction ? (
-              <div className="absolute inset-0"><Image src={project.image} alt={project.title} fill loading="lazy" sizes="(max-width: 768px) 100vw, 50vw" className="object-cover opacity-55 transition-transform duration-700 group-hover:scale-[1.02]"/><div className="absolute inset-0 bg-black/55"/><div className="absolute inset-0 flex flex-col items-center justify-center gap-5"><Settings className="h-14 w-14 animate-[spin_8s_linear_infinite] text-yellow-300"/><h3 className="text-center text-lg font-black uppercase tracking-[0.32em] text-yellow-300 sm:text-xl">{no ? "UNDER UTVIKLING" : "UNDER CONSTRUCTION"}</h3></div></div>
-            ) : project.title === "PM Portfolio" ? (
-              <div className="absolute inset-0 bg-black"><Image src={project.image} alt={project.title} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover opacity-25"/><div className="matrix-rain opacity-80">{matrixColumns.map((column) => <span key={column} className={`matrix-column matrix-column-${column}`}>{"01 PM NEXT REACT TAILWIND CODE ".repeat(8)}</span>)}</div><div className="absolute inset-0 bg-linear-to-t from-black via-transparent to-black/40"/><div className="absolute inset-0 flex items-center justify-center"><h3 className="text-center text-3xl font-bold uppercase tracking-[0.45em]">PM PORTFOLIO</h3></div></div>
-            ) : project.title === "Stoltzen" ? (
-              <div className="relative h-full w-full"><Image src="/projects/Varegg-Arena/stoltzen-lys.png" alt="Stoltzen website light mode" fill sizes="(max-width: 768px) 100vw, 50vw" className="stoltzen-light object-cover"/><Image src="/projects/Varegg-Arena/stoltzen-mork.png" alt="Stoltzen website dark mode" fill sizes="(max-width: 768px) 100vw, 50vw" className="stoltzen-dark object-cover"/></div>
-            ) : project.video ? (
-              <video src={project.video} autoPlay muted loop playsInline preload="metadata" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"/>
-            ) : (
-              <Image src={project.image} alt={project.title} fill loading={project.title === "Bergen Stupeklubb" || project.title === "Åsane Arena" ? "eager" : "lazy"} sizes="(max-width: 768px) 100vw, 50vw" className={project.title === "Åsane Arena" ? "object-contain" : "object-cover"}/>
-            )}
-
-            {project.status?.length ? <div className="absolute left-4 top-4 z-20 flex flex-wrap gap-2">{project.status.map((status) => <span key={status} className={`rounded-full border px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] backdrop-blur-md ${statusStyles[status]}`}>{statusLabel(status, no)}</span>)}</div> : null}
-          </div>
-
-          <div className="flex flex-col p-6 sm:p-8">
-            <div className="flex items-start justify-between gap-5"><h2 className="text-2xl font-bold sm:text-3xl">{project.title}</h2>{project.year && <span className="shrink-0 pt-1 text-xs font-medium tracking-[0.18em] text-white/40 sm:pt-2 sm:text-sm sm:tracking-[0.2em]">{project.year}</span>}</div>
-            <p className="mt-4 leading-relaxed text-white/65">{no ? project.descriptionNo : project.description}</p>
-            <p className="mt-4 text-sm leading-relaxed text-white/65">{project.tech.join(" · ")}</p>
-            <div className="mt-auto flex flex-wrap gap-3 pt-8">
-              {project.github !== "#" && <a href={project.github} target="_blank" rel="noopener noreferrer" className="rounded-full border border-white/20 bg-white/[0.07] px-5 py-3 transition hover:bg-white/[0.12]">GitHub</a>}
-              {project.demo !== "#" && <a href={project.demo} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white px-5 py-3 text-black transition duration-300 hover:-translate-y-0.5 hover:scale-[1.02]">{demoText}</a>}
-            </div>
-          </div>
-        </div>
-      </div>
+      <>
+        {project.github !== "#" && <a href={project.github} target="_blank" rel="noopener noreferrer" className={`rounded-full border border-white/20 bg-white/[0.07] transition hover:bg-white/[0.12] ${base}`}>GitHub</a>}
+        {project.demo !== "#" && <a href={project.demo} target="_blank" rel="noopener noreferrer" className={`rounded-full bg-white text-black transition duration-300 hover:-translate-y-0.5 ${base}`}>{demoText(project)}</a>}
+      </>
     );
   };
+
+  // Stort kort: bilde til venstre, tekst til høyre
+  const renderFeatured = (project: Project) => (
+    <article key={project.title} className="group overflow-hidden rounded-4xl border border-white/10 bg-white/[0.055] shadow-2xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:border-white/20 hover:bg-white/[0.075]">
+      <div className="grid md:grid-cols-2">
+        <div className="relative h-72 shrink-0 overflow-hidden bg-black sm:h-80">
+          {renderMedia(project, "(max-width: 768px) 100vw, 50vw", true)}
+          {renderStatus(project)}
+        </div>
+        <div className="flex flex-col p-6 sm:p-8">
+          <div className="flex items-start justify-between gap-5"><h3 className="text-2xl font-bold sm:text-3xl">{project.title}</h3>{project.year && <span className="shrink-0 pt-1 text-xs font-medium tracking-[0.18em] text-white/40 sm:pt-2 sm:text-sm">{project.year}</span>}</div>
+          <p className="mt-4 leading-relaxed text-white/65">{no ? project.descriptionNo : project.description}</p>
+          <p className="mt-4 text-sm leading-relaxed text-white/50">{project.tech.slice(0, 6).join(" · ")}</p>
+          <div className="mt-auto flex flex-wrap gap-3 pt-8">{renderLinks(project, false)}</div>
+        </div>
+      </div>
+    </article>
+  );
+
+  // Kompakt kort: bilde øverst, kort tekst under
+  const renderCompact = (project: Project) => (
+    <article key={project.title} className="group flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/[0.045] transition duration-300 hover:-translate-y-1 hover:border-white/20 hover:bg-white/[0.07]">
+      <div className="relative aspect-[16/10] shrink-0 overflow-hidden bg-black">
+        {renderMedia(project, "(max-width: 768px) 100vw, 33vw", false)}
+        {renderStatus(project)}
+      </div>
+      <div className="flex flex-1 flex-col p-5 sm:p-6">
+        <div className="flex items-baseline justify-between gap-4"><h3 className="text-xl font-semibold">{project.title}</h3>{project.year && <span className="shrink-0 text-xs tracking-[0.16em] text-white/40">{project.year}</span>}</div>
+        <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-white/60">{no ? project.descriptionNo : project.description}</p>
+        <p className="mt-3 text-xs leading-relaxed text-white/40">{project.tech.slice(0, 4).join(" · ")}</p>
+        <div className="mt-auto flex flex-wrap gap-2 pt-5">{renderLinks(project, true)}</div>
+      </div>
+    </article>
+  );
+
+  const allProjects = [
+    ...developmentProjects.map((p) => ({ ...p, kind: "development" as const })),
+    ...creativeProjects.map((p) => ({ ...p, kind: "design" as const })),
+  ];
+  const featured = featuredTitles
+    .map((title) => allProjects.find((p) => p.title === title))
+    .filter((p): p is (typeof allProjects)[number] => Boolean(p));
+  const gridProjects =
+    filter === "all"
+      ? allProjects.filter((p) => !featuredTitles.includes(p.title))
+      : allProjects.filter((p) => p.kind === filter);
+
+  const filters: { id: Filter; label: string; count: number }[] = [
+    { id: "all", label: no ? "Alle" : "All", count: allProjects.length },
+    { id: "development", label: no ? "Utvikling" : "Development", count: developmentProjects.length },
+    { id: "design", label: no ? "Design og media" : "Design and media", count: creativeProjects.length },
+  ];
 
   return (
     <main className="min-h-screen bg-black text-white">
@@ -115,14 +165,34 @@ export default function ProjectsPage() {
         <h1 className="mt-4 max-w-5xl text-4xl font-bold leading-tight sm:text-5xl">{no ? "Frontend, kreative & tekniske prosjekter" : "Frontend, Creative & Technical Projects"}</h1>
         <p className="mt-6 max-w-3xl text-base leading-relaxed text-white/65 sm:text-lg">{no ? "En samling frontend-utvikling, kreative konsepter og tekniske prosjekter som viser design, interaktivitet og problemløsning." : "A collection of frontend development, creative concepts and technical projects showcasing design, interactivity and problem solving."}</p>
 
-        <div className="mt-14">
-          <div className="mb-8 flex items-end justify-between gap-4"><div><h2 className="mt-2 text-3xl font-bold sm:text-4xl">{no ? "Utvikling" : "Development"}</h2></div></div>
-          <div className="grid gap-6 sm:gap-8">{developmentProjects.map(renderProject)}</div>
-        </div>
+        {filter === "all" && (
+          <div className="mt-14">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.32em] text-white/45">{no ? "Utvalgte prosjekter" : "Selected projects"}</h2>
+            <div className="mt-6 grid gap-6 sm:gap-8">{featured.map(renderFeatured)}</div>
+          </div>
+        )}
 
-        <div className="mt-20 border-t border-white/10 pt-14">
-          <div className="mb-8"><h2 className="mt-2 text-3xl font-bold sm:text-4xl">{no ? "Design og media" : "Design and media"}</h2></div>
-          <div className="grid gap-6 sm:gap-8">{creativeProjects.map(renderProject)}</div>
+        <div className={filter === "all" ? "mt-20 border-t border-white/10 pt-14" : "mt-14"}>
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <h2 className="text-3xl font-bold sm:text-4xl">
+              {filter === "all" ? (no ? "Flere prosjekter" : "More projects") : filters.find((f) => f.id === filter)?.label}
+            </h2>
+            <div role="tablist" aria-label={no ? "Filtrer prosjekter" : "Filter projects"} className="flex w-fit flex-wrap gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1">
+              {filters.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={filter === f.id}
+                  onClick={() => setFilter(f.id)}
+                  className={`rounded-full px-4 py-2 text-sm font-medium transition ${filter === f.id ? "bg-white text-black" : "text-white/60 hover:text-white"}`}
+                >
+                  {f.label} <span className={filter === f.id ? "text-black/45" : "text-white/35"}>{f.count}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{gridProjects.map(renderCompact)}</div>
         </div>
       </section>
       <Contact/>
