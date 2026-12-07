@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Image from "next/image";
 import portrait from "../../public/marius-profil.png";
 import Link from "next/link";
@@ -12,6 +13,94 @@ const StarfieldScene = dynamic(() => import("../../components/StarfieldScene"), 
 export default function MinimalPortfolio() {
   const { language, setLanguage } = useLanguage();
   const no = language === "no";
+
+  const photoRef = useRef<HTMLImageElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const photo = photoRef.current;
+    const canvas = canvasRef.current;
+    if (!photo || !canvas) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let frame = 0;
+    function reset() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      canvas!.style.opacity = "0";
+      photo!.style.opacity = "";
+    }
+    function play() {
+      if (!photo || !canvas || !ctx || motion.matches || frame || !photo.naturalWidth) return;
+      const { width, height } = photo.getBoundingClientRect();
+      if (!width || !height) return;
+      const sample = document.createElement("canvas");
+      sample.width = Math.ceil(width / 4);
+      sample.height = Math.ceil(height / 4);
+      const pixels = sample.getContext("2d");
+      if (!pixels) return;
+      pixels.drawImage(photo, 0, 0, sample.width, sample.height);
+      const colors = pixels.getImageData(0, 0, sample.width, sample.height).data;
+      const particles: { x: number; y: number; dx: number; dy: number; color: string }[] = [];
+      const threshold = [0, 2, 3, 1];
+      for (let y = 0; y < sample.height; y++) {
+        for (let x = 0; x < sample.width; x++) {
+          const i = (y * sample.width + x) * 4;
+          const light = (colors[i] + colors[i + 1] + colors[i + 2]) / 765;
+          if (!colors[i + 3] || light + 0.15 < threshold[(y % 2) * 2 + x % 2] / 4) continue;
+          const spread = 0.25 + Math.random() * 0.6;
+          particles.push({
+            x: x * 4, y: y * 4,
+            dx: (x * 4 - width / 2) * spread,
+            dy: (y * 4 - height / 2) * spread - Math.random() * 20,
+            color: `rgb(${colors[i]} ${colors[i + 1]} ${colors[i + 2]})`,
+          });
+        }
+      }
+      canvas.width = Math.ceil(width + 128);
+      canvas.height = Math.ceil(height + 128);
+      const start = performance.now();
+      const draw = (now: number) => {
+        const t = Math.min(1, (now - start) / 1450);
+        const burst = Math.sin(Math.PI * t) ** 2;
+        photo.style.opacity = String(1 - burst * 0.94);
+        canvas.style.opacity = String(Math.min(1, burst * 2));
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const dot of particles) {
+          ctx.fillStyle = dot.color;
+          ctx.fillRect(64 + dot.x + dot.dx * burst, 64 + dot.y + dot.dy * burst, 3, 3);
+        }
+        if (t < 1) frame = requestAnimationFrame(draw);
+        else reset();
+      };
+      frame = requestAnimationFrame(draw);
+    }
+    let visible = false;
+    function onLoad() {
+      if (visible) {
+        play();
+        observer.disconnect();
+      }
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible && photo.complete && photo.naturalWidth) {
+        play();
+        observer.disconnect();
+      }
+    }, { threshold: 0.6 });
+    observer.observe(photo);
+    photo.addEventListener("load", onLoad);
+    motion.addEventListener("change", reset);
+    return () => {
+      observer.disconnect();
+      photo.removeEventListener("load", onLoad);
+      motion.removeEventListener("change", reset);
+      reset();
+    };
+  }, []);
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#050505] text-white">
@@ -125,6 +214,7 @@ export default function MinimalPortfolio() {
             <div className="absolute -inset-5 rounded-[2.8rem] bg-linear-to-br from-white/[0.09] via-transparent to-violet-400/[0.08] blur-2xl" />
             <div className="relative overflow-hidden rounded-[2.4rem] border border-white/10 bg-white/2.5 shadow-[0_35px_120px_rgba(0,0,0,0.55)]">
               <Image
+                ref={photoRef}
                 src={portrait}
                 alt="Per Marius Føyner"
                 priority
@@ -133,6 +223,7 @@ export default function MinimalPortfolio() {
               />
 
             </div>
+            <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute -left-16 -top-16 h-[calc(100%+8rem)] w-[calc(100%+8rem)] opacity-0" />
           </div>
         </div>
       </section>
