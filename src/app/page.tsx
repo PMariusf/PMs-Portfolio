@@ -184,7 +184,7 @@ export default function MinimalPortfolio() {
 
             <Link
               href="/Contact"
-              className="group inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/4.5 px-6 py-3.5 text-sm font-semibold text-white/80 backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 hover:bg-white/[0.09] hover:text-white"
+              className="group inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/4.5 px-6 py-3.5 text-sm font-semibold text-white/80 backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 hover:bg-white/9 hover:text-white"
             >
               {no ? "Ta kontakt" : "Get in touch"}
               <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
